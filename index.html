@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>小學數學終極大挑戰 - 六年級大冒險</title>
+    <!-- Tailwind CSS 引入 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide 圖標庫 (SVG 圖標) -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- MathJax 數學公式渲染器 -->
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']]
+            },
+            options: {
+                skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre']
+            }
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;800&family=Noto+Sans+TC:wght@400;700;900&display=swap');
+        
+        body {
+            font-family: 'Lexend', 'Noto Sans TC', sans-serif;
+            background: radial-gradient(circle, #1e293b 0%, #0f172a 100%);
+            touch-action: manipulation;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        /* 隱藏滾動條但保持滾動能力 */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.5);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(99, 102, 241, 0.5);
+            border-radius: 4px;
+        }
+
+        /* 閃爍動畫 */
+        @keyframes pulse-soft {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.8; transform: scale(1.02); }
+        }
+        .pulse-btn {
+            animation: pulse-soft 2s infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen text-slate-100 flex flex-col justify-between overflow-x-hidden">
+
+    <!-- 頂部導航欄與狀態 -->
+    <header class="bg-slate-900/80 backdrop-blur-md border-b border-slate-700/50 p-4 sticky top-0 z-50">
+        <div class="max-w-6xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div class="bg-indigo-600 p-2 rounded-xl text-white shadow-lg shadow-indigo-500/30">
+                    <i data-lucide="graduation-cap" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-black tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-pink-400">
+                        小學數學終極大挑戰
+                    </h1>
+                    <p class="text-xs text-slate-400">六年級總複習冒險之旅</p>
+                </div>
+            </div>
+
+            <!-- 狀態板 -->
+            <div class="flex items-center gap-6">
+                <!-- 生命值 -->
+                <div class="flex items-center gap-2 bg-slate-800/80 px-4 py-2 rounded-full border border-slate-700">
+                    <span class="text-xs text-slate-400 font-bold">❤️ 生命值:</span>
+                    <div class="flex gap-1" id="hearts-container">
+                        <!-- 動態產生心心 -->
+                    </div>
+                </div>
+                <!-- 得分 -->
+                <div class="bg-slate-800/80 px-4 py-2 rounded-full border border-slate-700 flex items-center gap-2">
+                    <i data-lucide="trophy" class="w-4 h-4 text-yellow-400"></i>
+                    <span class="text-sm font-bold">積分: <span id="score-text" class="text-yellow-400">0</span></span>
+                </div>
+                <!-- 重新開始按鈕 -->
+                <button onclick="resetGame()" class="bg-slate-700 hover:bg-slate-600 px-3 py-1.5 rounded-lg text-xs transition flex items-center gap-1">
+                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> 重置
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主要內容區 -->
+    <main class="flex-grow p-4 md:p-6 max-w-6xl mx-auto w-full flex flex-col justify-center">
+        
+        <!-- 首頁 / 冒險地圖 -->
+        <div id="screen-map" class="space-y-6">
+            <div class="text-center max-w-2xl mx-auto space-y-3">
+                <h2 class="text-3xl md:text-4xl font-black text-slate-100">
+                    挑戰 <span class="text-indigo-400">8 大數學王國</span>
+                </h2>
+                <p class="text-slate-400 text-sm md:text-base">
+                    請點擊下方解鎖的王國，回答挑戰難題以完成期末大溫習！每次答錯會扣除 1 點生命值，加油！
+                </p>
+            </div>
+
+            <!-- 地圖網格 -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-4" id="map-grid">
+                <!-- 由 JavaScript 動態生成 8 個關卡卡片 -->
+            </div>
+
+            <!-- 完結與勝利展示板 -->
+            <div id="victory-banner" class="hidden bg-gradient-to-r from-amber-500/20 to-yellow-500/20 border border-yellow-500/50 p-6 rounded-2xl text-center space-y-4 max-w-lg mx-auto">
+                <div class="w-16 h-16 bg-yellow-500 text-slate-950 rounded-full flex items-center justify-center mx-auto shadow-lg shadow-yellow-500/20">
+                    <i data-lucide="crown" class="w-10 h-10"></i>
+                </div>
+                <h3 class="text-2xl font-black text-yellow-400">🎉 恭喜完成所有挑戰！</h3>
+                <p class="text-slate-300 text-sm">你已經成功攻克了六年級的所有數學難關！你現在是名副其實的數學大師了！</p>
+                <button onclick="resetGame()" class="bg-yellow-500 hover:bg-yellow-400 text-slate-950 px-6 py-2.5 rounded-xl font-bold transition shadow-lg shadow-yellow-500/20">
+                    再次挑戰
+                </button>
+            </div>
+        </div>
+
+        <!-- 挑戰關卡視窗 (隱藏，由 JS 觸發顯示) -->
+        <div id="screen-quest" class="hidden max-w-3xl mx-auto w-full bg-slate-800/90 border border-slate-700 p-6 md:p-8 rounded-3xl shadow-2xl relative">
+            <!-- 關卡標題 -->
+            <div class="flex justify-between items-center border-b border-slate-700/80 pb-4 mb-6">
+                <div class="flex items-center gap-3">
+                    <div id="quest-icon-container" class="p-2.5 rounded-xl text-slate-950">
+                        <!-- 圖標 -->
+                    </div>
+                    <div>
+                        <span id="quest-badge" class="text-xs font-bold uppercase tracking-widest text-indigo-400">關卡 1</span>
+                        <h3 id="quest-title" class="text-xl md:text-2xl font-black text-slate-100">關卡名稱</h3>
+                    </div>
+                </div>
+                <button onclick="backToMap()" class="text-slate-400 hover:text-slate-200 p-2 hover:bg-slate-700/50 rounded-lg transition">
+                    <i data-lucide="x" class="w-6 h-6"></i>
+                </button>
+            </div>
+
+            <!-- 題目內容與互動區 -->
+            <div class="space-y-6">
+                <!-- 題目說明 -->
+                <div class="bg-slate-900/60 p-4 rounded-xl border border-slate-700/50">
+                    <p id="quest-desc" class="text-slate-200 text-sm md:text-base leading-relaxed font-semibold">
+                        題目內容載入中...
+                    </p>
+                </div>
+
+                <!-- 互動圖形、畫布或特殊UI容器 -->
+                <div id="quest-interactive-container" class="flex justify-center items-center py-4 bg-slate-900/30 rounded-2xl border border-slate-700/30 min-h-[160px]">
+                    <!-- 互動內容由關卡特定的 JS 渲染 (如 Canvas, SVG, 拖曳介面) -->
+                </div>
+
+                <!-- 回答區 (可切換：選擇題 / 填空題 / 排序題) -->
+                <div id="quest-answers-container" class="space-y-3">
+                    <!-- 選項按鈕 -->
+                </div>
+            </div>
+
+            <!-- 底部反饋訊息與控制 -->
+            <div id="feedback-panel" class="mt-6 p-4 rounded-xl hidden flex items-center justify-between">
+                <div class="flex items-center gap-3 flex-1 mr-4">
+                    <div id="feedback-icon" class="w-8 h-8 rounded-full flex items-center justify-center shrink-0"></div>
+                    <p id="feedback-text" class="font-bold text-sm md:text-base"></p>
+                </div>
+                <button id="feedback-next-btn" class="bg-slate-100 text-slate-950 hover:bg-white px-5 py-2.5 rounded-xl font-bold text-sm transition shrink-0 shadow-md">
+                    繼續冒險
+                </button>
+            </div>
+        </div>
+
+        <!-- 遊戲結束視窗 (生命值為 0 時) -->
+        <div id="screen-gameover" class="hidden text-center max-w-md mx-auto space-y-6 bg-slate-950/80 border border-red-500/30 p-8 rounded-3xl shadow-2xl">
+            <div class="w-16 h-16 bg-red-500/10 border border-red-500/30 text-red-500 rounded-full flex items-center justify-center mx-auto">
+                <i data-lucide="skull" class="w-8 h-8"></i>
+            </div>
+            <div class="space-y-2">
+                <h3 class="text-3xl font-black text-red-500">血量耗盡！</h3>
+                <p class="text-slate-400 text-sm">
+                    修行尚未成功，別灰心！多加溫習這些關鍵概念，一定可以通關！
+                </p>
+            </div>
+            <button onclick="resetGame()" class="w-full bg-red-600 hover:bg-red-500 text-white font-bold py-3 rounded-xl transition shadow-lg shadow-red-500/20">
+                重新開始挑戰
+            </button>
+        </div>
+
+    </main>
+
+    <!-- 底部資訊 -->
+    <footer class="text-center p-4 text-xs text-slate-500 border-t border-slate-800 bg-slate-950/40">
+        適合 iPad 觸控及電腦滑鼠操作 ｜ © 2026 小學六年級數學温習特工隊
+    </footer>
+
+    <!-- 音效庫 (利用 Web Audio API 合成音效，避免外部載入失敗) -->
+    <script>
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        let audioCtx;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new AudioCtx();
+            }
+        }
+
+        function playSound(type) {
+            initAudio();
+            if (!audioCtx) return;
+            
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            const now = audioCtx.currentTime;
+
+            if (type === 'success') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(440, now);
+                osc.frequency.exponentialRampToValueAtTime(880, now + 0.3);
+                gain.gain.setValueAtTime(0.15, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                osc.start(now);
+                osc.stop(now + 0.3);
+            } else if (type === 'fail') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(220, now);
+                osc.frequency.exponentialRampToValueAtTime(110, now + 0.4);
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+                osc.start(now);
+                osc.stop(now + 0.4);
+            } else if (type === 'click') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(600, now);
+                gain.gain.setValueAtTime(0.1, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.05);
+                osc.start(now);
+                osc.stop(now + 0.05);
+            }
+        }
+    </script>
+
+    <!-- 遊戲主要邏輯與關卡數據 -->
+    <script>
+        // 遊戲狀態控制
+        let gameState = {
+            score: 0,
+            lives: 3,
+            maxLives: 3,
+            completedQuests: [], // 儲存已通關的 Quest ID
+            currentQuestIndex: null
+        };
+
+        // 關卡配置數據
+        const quests = [
+            {
+                id: "circle-area",
+                title: "圓面積",
+                subtitle: "計算與半徑半徑乘圓周率",
+                icon: "circle",
+                color: "bg-emerald-500",
+                textColor: "text-emerald-400",
+                desc: "一隻羊用長 $7\\text{ m}$ 的繩子栓在草地中央的木樁上。羊能吃草的最大圓形面積是多少平方公尺？<br><span class='text-xs text-amber-400'>(取圓周率 $\\pi = \\frac{22}{7}$)</span>",
+                type: "mc", 
+                options: [
+                    { text: "$154\\text{ m}^2$", isCorrect: true },
+                    { text: "$44\\text{ m}^2$", isCorrect: false },
+                    { text: "$616\\text{ m}^2$", isCorrect: false },
+                    { text: "$112\\text{ m}^2$", isCorrect: false }
+                ],
+                setupUI: function(container) {
+                    container.innerHTML = `
+                        <svg class="w-40 h-40" viewBox="0 0 100 100">
+                            <circle cx="50" cy="50" r="40" fill="#047857" opacity="0.3" stroke="#10b981" stroke-width="2" />
+                            <circle cx="50" cy="50" r="3" fill="#fbbf24" />
+                            <line x1="50" y1="50" x2="90" y2="50" stroke="#fbbf24" stroke-width="2" stroke-dasharray="2,2" />
+                            <circle cx="90" cy="50" r="4" fill="#f8fafc" />
+                            <text x="70" y="44" fill="#fbbf24" font-size="7" font-weight="bold" text-anchor="middle">7 m</text>
+                        </svg>
+                    `;
+                }
+            },
+            {
+                id: "pie-chart",
+                title: "圓形圖",
+                subtitle: "百分比與圓心角閱讀",
+                icon: "pie-chart",
+                color: "bg-blue-500",
+                textColor: "text-blue-400",
+                desc: "小明調查了班上同學最喜愛的運動。若喜歡「羽毛球」的人數佔了 $25\\%$，則代表「羽毛球」在圓形圖中所佔的圓心角是多少度？",
+                type: "mc",
+                options: [
+                    { text: "$90^\\circ$", isCorrect: true },
+                    { text: "$45^\\circ$", isCorrect: false },
+                    { text: "$120^\\circ$", isCorrect: false },
+                    { text: "$25^\\circ$", isCorrect: false }
+                ],
+                setupUI: function(container) {
+                    container.innerHTML = `
+                        <svg class="w-40 h-40" viewBox="0 0 100 100">
+                            <circle cx="50" cy="50" r="40" fill="#1e293b" stroke="#475569" stroke-width="1" />
+                            <path d="M 50 50 L 50 10 A 40 40 0 0 1 90 50 Z" fill="#3b82f6" opacity="0.8" />
+                            <path d="M 50 50 L 90 50 A 40 40 0 0 1 50 90 Z" fill="#64748b" opacity="0.4" />
+                            <path d="M 50 50 L 50 90 A 40 40 0 0 1 10 50 Z" fill="#64748b" opacity="0.6" />
+                            <path d="M 50 50 L 10 50 A 40 40 0 0 1 50 10 Z" fill="#64748b" opacity="0.2" />
+                            <text x="70" y="35" fill="#ffffff" font-size="6" font-weight="bold" text-anchor="middle">羽毛球 (25%)</text>
+                            <circle cx="50" cy="50" r="2" fill="#fff" />
+                        </svg>
+                    `;
+                }
+            },
+            {
+                id: "stats-use",
+                title: "統計的應用",
+                subtitle: "平均數、眾數與中位數",
+                icon: "bar-chart-2",
+                color: "bg-indigo-500",
+                textColor: "text-indigo-400",
+                desc: "某籃球隊 $5$ 位球員的身高(cm)分別是：$165$, $172$, $172$, $180$, $186$。關於這組數據的描述，下列哪一項是**錯誤**的？",
+                type: "mc",
+                options: [
+                    { text: "眾數是 $172\\text{ cm}$，但中位數是 $180\\text{ cm}$", isCorrect: true },
+                    { text: "中位數是 $172\\text{ cm}$", isCorrect: false },
+                    { text: "平均身高是 $175\\text{ cm}$", isCorrect: false },
+                    { text: "眾數是 $172\\text{ cm}$", isCorrect: false }
+                ],
+                setupUI: function(container) {
+                    container.innerHTML = `
+                        <div class="flex items-end justify-center gap-3 w-64 h-32 pt-6">
+                            <div class="flex flex-col items-center">
+                                <div class="bg-indigo-500/80 w-8 rounded-t" style="height: 60px;"></div>
+                                <span class="text-[10px] mt-1">165</span>
+                            </div>
+                            <div class="flex flex-col items-center">
+                                <div class="bg-indigo-600 w-8 rounded-t" style="height: 67px;"></div>
+                                <span class="text-[10px] mt-1">172</span>
+                            </div>
+                            <div class="flex flex-col items-center">
+                                <div class="bg-indigo-600 w-8 rounded-t" style="height: 67px;"></div>
+                                <span class="text-[10px] mt-1">172</span>
+                            </div>
+                            <div class="flex flex-col items-center">
+                                <div class="bg-indigo-500/80 w-8 rounded-t" style="height: 75px;"></div>
+                                <span class="text-[10px] mt-1">180</span>
+                            </div>
+                            <div class="flex flex-col items-center">
+                                <div class="bg-indigo-500/80 w-8 rounded-t" style="height: 85px;"></div>
+                                <span class="text-[10px] mt-1">186</span>
+                            </div>
+                        </div>
+                    `;
+                }
+            },
+            {
+                id: "stats-misuse",
+                title: "統計的誤用",
+                subtitle: "辨識虛假或誇大的圖表趨勢",
+                icon: "alert-triangle",
+                color: "bg-red-500",
+                textColor: "text-red-400",
+                desc: "下圖是兩家商店宣傳「銷量增長」的折線圖。為什麼右邊商店 B 的宣傳折線圖可能對讀者造成**誤導**？",
+                type: "mc",
+                options: [
+                    { text: "商店 B 折線圖的縱軸起點不是 $0$，刻度被誇大，製造增長極快的錯覺", isCorrect: true },
+                    { text: "商店 B 的銷量實際上比 A 少很多", isCorrect: false },
+                    { text: "商店 B 沒有畫出橫軸的時間刻度", isCorrect: false },
+                    { text: "商店 B 使用了不同的顏色", isCorrect: false }
+                ],
+                setupUI: function(container) {
+                    container.innerHTML = `
+                        <div class="flex gap-4 p-2 bg-slate-950/40 rounded-xl">
+                            <div class="border border-slate-700 p-2 rounded flex flex-col items-center">
+                                <span class="text-[9px] text-slate-400">商店 A (起點 0)</span>
+                                <svg class="w-28 h-20" viewBox="0 0 100 80">
+                                    <line x1="10" y1="70" x2="90" y2="70" stroke="#fff" stroke-width="1"/>
+                                    <line x1="10" y1="10" x2="10" y2="70" stroke="#fff" stroke-width="1"/>
+                                    <text x="5" y="70" fill="#94a3b8" font-size="5">0</text>
+                                    <text x="5" y="40" fill="#94a3b8" font-size="5">50</text>
+                                    <text x="5" y="15" fill="#94a3b8" font-size="5">100</text>
+                                    <polyline points="15,45 50,42 85,38" fill="none" stroke="#10b981" stroke-width="2"/>
+                                </svg>
+                            </div>
+                            <div class="border border-slate-700 p-2 rounded flex flex-col items-center">
+                                <span class="text-[9px] text-red-400">商店 B (起點 80)</span>
+                                <svg class="w-28 h-20" viewBox="0 0 100 80">
+                                    <line x1="10" y1="70" x2="90" y2="70" stroke="#fff" stroke-width="1"/>
+                                    <line x1="10" y1="10" x2="10" y2="70" stroke="#fff" stroke-width="1"/>
+                                    <text x="5" y="70" fill="#94a3b8" font-size="5">80</text>
+                                    <text x="5" y="40" fill="#94a3b8" font-size="5">90</text>
+                                    <text x="5" y="15" fill="#94a3b8" font-size="5">100</text>
+                                    <polyline points="15,65 50,45 85,15" fill="none" stroke="#ef4444" stroke-width="2"/>
+                                </svg>
+                            </div>
+                        </div>
+                    `;
+                }
+            },
+            {
+                id: "time-activity",
+                title: "時間和活動",
+                subtitle: "跨日時間與行程長度計算",
+                icon: "clock",
+                color: "bg-amber-500",
+                textColor: "text-amber-400",
+                desc: "學校舉辦露營活動，由昨天 $21:45$ 開始，一直進行到今天的 $15:15$ 結束。這項野外活動共進行了多長時間？",
+                type: "mc",
+                options: [
+                    { text: "$17\\frac{1}{2}$ 小時", isCorrect: true },
+                    { text: "$18\\frac{1}{2}$ 小時", isCorrect: false },
+                    { text: "$6\\frac{1}{2}$ 小時", isCorrect: false },
+                    { text: "$16\\frac{3}{4}$ 小時", isCorrect: false }
+                ],
+                setupUI: function(container) {
+                    container.innerHTML = `
+                        <div class="w-full max-w-sm px-4">
+                            <div class="relative py-6">
+                                <div class="h-2 bg-slate-700 rounded-full"></div>
+                                <div class="absolute top-5 left-[15%] w-4 h-4 rounded-full bg-amber-500 border-2 border-slate-900"></div>
+                                <div class="absolute top-5 left-[85%] w-4 h-4 rounded-full bg-amber-500 border-2 border-slate-900"></div>
+                                <div class="absolute top-6 left-[15%] right-[15%] h-1 bg-amber-500/50"></div>
+                                
+                                <div class="absolute top-10 left-[15%] -translate-x-1/2 text-center">
+                                    <span class="text-xs font-bold block text-slate-400">昨天</span>
+                                    <span class="text-sm font-black text-amber-400">21:45</span>
+                                </div>
+                                <div class="absolute top-10 left-[50%] -translate-x-1/2 text-center">
+                                    <span class="text-[10px] text-slate-500 block">午夜 00:00</span>
+                                </div>
+                                <div class="absolute top-10 left-[85%] -translate-x-1/2 text-center">
+                                    <span class="text-xs font-bold block text-slate-400">今天</span>
+                                    <span class="text-sm font-black text-amber-400">15:15</span>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }
+            },
+            {
+                id: "speed-1",
+                title: "速率 (一)",
+                subtitle: "基本速率與單位換算",
+                icon: "zap",
+                color: "bg-cyan-500",
+                textColor: "text-cyan-400",
+                desc: "一輛跑車在公路上以 $25\\text{ m/s}$ (公尺每秒) 的速率勻速行駛。若要將此速率換算為「公里每小時 (km/h)」，應該是多少？",
+                type: "mc",
+                options: [
+                    { text: "$90\\text{ km/h}$", isCorrect: true },
+                    { text: "$25\\text{ km/h}$", isCorrect: false },
+                    { text: "$72\\text{ km/h}$", isCorrect: false },
+                    { text: "$100\\text{ km/h}$", isCorrect: false }
+                ],
+                setupUI: function(container) {
+                    container.innerHTML = `
+                        <div class="flex flex-col items-center gap-2">
+                            <div class="text-xs text-slate-400 font-bold">1 秒行駛 25 公尺 💨</div>
+                            <svg class="w-48 h-16" viewBox="0 0 200 60">
+                                <line x1="10" y1="45" x2="190" y2="45" stroke="#475569" stroke-width="4" stroke-linecap="round"/>
+                                <line x1="10" y1="45" x2="190" y2="45" stroke="#f1f5f9" stroke-width="1" stroke-dasharray="8,6"/>
+                                <g transform="translate(40, 15)">
+                                    <rect x="10" y="15" width="40" height="12" rx="4" fill="#06b6d4" />
+                                    <rect x="25" y="7" width="18" height="10" rx="3" fill="#e2e8f0" />
+                                    <circle cx="20" cy="27" r="4" fill="#0f172a" stroke="#fff" stroke-width="1" />
+                                    <circle cx="42" cy="27" r="4" fill="#0f172a" stroke="#fff" stroke-width="1" />
+                                </g>
+                                <path d="M 100 25 L 120 25 M 115 20 L 120 25 L 115 30" fill="none" stroke="#06b6d4" stroke-width="2" />
+                            </svg>
+                            <span class="text-xs font-bold text-cyan-400">💡 提示: $1\\text{ m/s} = 3\\frac{3}{5}\\text{ km/h}$ ($3.6\\text{ km/h}$)</span>
+                        </div>
+                    `;
+                }
+            },
+            {
+                id: "speed-2",
+                title: "速率 (二)",
+                subtitle: "相遇與追及、平均速率",
+                icon: "users",
+                color: "bg-fuchsia-500",
+                textColor: "text-fuchsia-400",
+                desc: "甲、乙兩地相距 $12\\text{ km}$。小强以速率 $4\\text{ km/h}$ 從甲地步行前往乙地。出發 $1$ 小時後，小明騎單車以速率 $12\\text{ km/h}$ 同樣從甲地出發追趕小强。小明出發後多少小時能追上小强？",
+                type: "mc",
+                options: [
+                    { text: "$\\frac{1}{2}$ 小時 (30分鐘)", isCorrect: true },
+                    { text: "$1$ 小時", isCorrect: false },
+                    { text: "$1\\frac{1}{2}$ 小時", isCorrect: false },
+                    { text: "$2$ 小時", isCorrect: false }
+                ],
+                setupUI: function(container) {
+                    container.innerHTML = `
+                        <div class="w-full max-w-sm px-4 space-y-2">
+                            <div class="relative py-4">
+                                <div class="h-1 bg-slate-700 rounded"></div>
+                                <div class="absolute -top-1 left-0 text-[10px] text-slate-500">甲地</div>
+                                <div class="absolute -top-1 right-0 text-[10px] text-slate-500">乙地 (12 km)</div>
+                                
+                                <div class="absolute top-1 left-[33%] -translate-x-1/2 flex flex-col items-center">
+                                    <div class="bg-fuchsia-500 text-slate-950 px-1.5 py-0.5 rounded text-[9px] font-bold">小強 (4 km/h)</div>
+                                    <div class="w-2 h-2 rounded-full bg-fuchsia-500 mt-1"></div>
+                                </div>
+                                
+                                <div class="absolute top-7 left-0 flex flex-col items-center">
+                                    <div class="w-2 h-2 rounded-full bg-cyan-400 mb-1"></div>
+                                    <div class="bg-cyan-400 text-slate-950 px-1.5 py-0.5 rounded text-[9px] font-bold">小明 (12 km/h)</div>
+                                </div>
+                            </div>
+                            <div class="text-center text-xs text-slate-400 pt-2 font-bold">
+                                💡 提示：追及時間 = 起始距離差 $\div$ 速率之差
+                            </div>
+                        </div>
+                    `;
+                }
+            },
+            {
+                id: "travel-graph",
+                title: "行程圖",
+                subtitle: "折線行程圖的判讀",
+                icon: "trending-up",
+                color: "bg-pink-500",
+                textColor: "text-pink-400",
+                desc: "下圖顯示了小華遠足時「離家的距離」與「時間」的行程圖。請問小華中途**休息了**多長時間？",
+                type: "mc",
+                options: [
+                    { text: "$1\\frac{1}{2}$ 小時 (90分鐘)", isCorrect: true },
+                    { text: "$2$ 小時", isCorrect: false },
+                    { text: "$1$ 小時", isCorrect: false },
+                    { text: "$\\frac{1}{2}$ 小時", isCorrect: false }
+                ],
+                setupUI: function(container) {
+                    container.innerHTML = `
+                        <div class="flex flex-col items-center">
+                            <svg class="w-64 h-36" viewBox="0 0 160 100">
+                                <line x1="20" y1="80" x2="150" y2="80" stroke="#475569" stroke-width="1"/>
+                                <line x1="20" y1="20" x2="20" y2="80" stroke="#475569" stroke-width="1"/>
+                                
+                                <text x="20" y="90" fill="#94a3b8" font-size="5" text-anchor="middle">09:00</text>
+                                <text x="50" y="90" fill="#94a3b8" font-size="5" text-anchor="middle">10:00</text>
+                                <text x="95" y="90" fill="#94a3b8" font-size="5" text-anchor="middle">11:30</text>
+                                <text x="140" y="90" fill="#94a3b8" font-size="5" text-anchor="middle">13:00</text>
+                                
+                                <text x="15" y="82" fill="#94a3b8" font-size="5" text-anchor="end">0 km</text>
+                                <text x="15" y="50" fill="#94a3b8" font-size="5" text-anchor="end">4 km</text>
+                                <text x="15" y="22" fill="#94a3b8" font-size="5" text-anchor="end">8 km</text>
+                                
+                                <polyline points="20,80 50,50 95,50 140,20" fill="none" stroke="#ec4899" stroke-width="2.5" stroke-linecap="round"/>
+                                
+                                <circle cx="20" cy="80" r="2" fill="#fff" />
+                                <circle cx="50" cy="50" r="2" fill="#fff" />
+                                <circle cx="95" cy="50" r="2" fill="#fff" />
+                                <circle cx="140" cy="20" r="2" fill="#fff" />
+                                
+                                <rect x="50" y="47" width="45" height="6" fill="#f43f5e" opacity="0.15" />
+                                <text x="72" y="45" fill="#f43f5e" font-size="5" text-anchor="middle" font-weight="bold">距離無變化 (休息)</text>
+                            </svg>
+                        </div>
+                    `;
+                }
+            }
+        ];
+
+        // 頁面加載完成初始化
+        window.onload = function() {
+            lucide.createIcons();
+            initGame();
+        };
+
+        // 初始化遊戲狀態
+        function initGame() {
+            gameState.score = 0;
+            gameState.lives = 3;
+            gameState.completedQuests = [];
+            gameState.currentQuestIndex = null;
+            
+            updateHeaderStatus();
+            renderMap();
+            
+            document.getElementById('screen-map').classList.remove('hidden');
+            document.getElementById('screen-quest').classList.add('hidden');
+            document.getElementById('screen-gameover').classList.add('hidden');
+            document.getElementById('victory-banner').classList.add('hidden');
+            triggerMathRender();
+        }
+
+        // 重新開始遊戲
+        function resetGame() {
+            playSound('click');
+            initGame();
+        }
+
+        // 渲染生命值與積分
+        function updateHeaderStatus() {
+            document.getElementById('score-text').innerText = gameState.score;
+            
+            const heartsContainer = document.getElementById('hearts-container');
+            heartsContainer.innerHTML = '';
+            for (let i = 0; i < gameState.maxLives; i++) {
+                const heart = document.createElement('i');
+                heart.setAttribute('data-lucide', 'heart');
+                heart.className = `w-5 h-5 transition-all duration-300 ${i < gameState.lives ? 'text-rose-500 fill-rose-500 scale-100' : 'text-slate-600 scale-75'}`;
+                heartsContainer.appendChild(heart);
+            }
+            lucide.createIcons({ attrs: { class: 'w-5 h-5' } });
+        }
+
+        // 觸發 MathJax 數學公式重新排版
+        function triggerMathRender() {
+            if (window.MathJax && window.MathJax.typesetPromise) {
+                // 等待 DOM 更新完畢後重新排版
+                setTimeout(() => {
+                    MathJax.typesetPromise();
+                }, 50);
+            }
+        }
+
+        // 渲染主地圖
+        function renderMap() {
+            const grid = document.getElementById('map-grid');
+            grid.innerHTML = '';
+
+            quests.forEach((quest, index) => {
+                const isCompleted = gameState.completedQuests.includes(quest.id);
+                // 解鎖條件：第一關預設解鎖，或前一關已被完成
+                const isUnlocked = index === 0 || gameState.completedQuests.includes(quests[index - 1].id);
+
+                const card = document.createElement('button');
+                card.disabled = !isUnlocked;
+                
+                let borderStyle = 'border-slate-800';
+                let bgStyle = 'bg-slate-900/40 opacity-50 cursor-not-allowed';
+                let iconBg = 'bg-slate-800 text-slate-500';
+
+                if (isUnlocked) {
+                    bgStyle = 'bg-slate-800/80 hover:bg-slate-800 hover:-translate-y-1 hover:shadow-lg hover:shadow-indigo-500/10 active:scale-95 transition-all duration-300 cursor-pointer';
+                    borderStyle = isCompleted ? 'border-emerald-500/50' : 'border-indigo-500/30';
+                    iconBg = isCompleted ? 'bg-emerald-500 text-slate-950' : `${quest.color} text-slate-950`;
+                }
+
+                card.className = `p-5 rounded-2xl border ${borderStyle} ${bgStyle} flex flex-col items-start text-left relative overflow-hidden group`;
+                card.onclick = () => startQuest(index);
+
+                const badgeHTML = isCompleted 
+                    ? `<div class="absolute top-3 right-3 bg-emerald-500 text-slate-950 p-1 rounded-full"><i data-lucide="check" class="w-3.5 h-3.5 stroke-[3]"></i></div>`
+                    : (!isUnlocked ? `<div class="absolute top-3 right-3 text-slate-600"><i data-lucide="lock" class="w-4 h-4"></i></div>` : '');
+
+                card.innerHTML = `
+                    ${badgeHTML}
+                    <div class="${iconBg} p-3 rounded-xl mb-4 transition-all duration-300 group-hover:scale-110">
+                        <i data-lucide="${quest.icon}" class="w-6 h-6"></i>
+                    </div>
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
+                        主題 ${index + 1}
+                    </span>
+                    <h3 class="text-lg font-black text-slate-100 mb-1 group-hover:text-indigo-400 transition-colors">
+                        ${quest.title}
+                    </h3>
+                    <p class="text-xs text-slate-400 font-medium">
+                        ${quest.subtitle}
+                    </p>
+                    <div class="absolute bottom-0 left-0 right-0 h-1 ${isCompleted ? 'bg-emerald-500' : (isUnlocked ? 'bg-indigo-500/50' : 'bg-transparent')}"></div>
+                `;
+
+                grid.appendChild(card);
+            });
+
+            if (gameState.completedQuests.length === quests.length) {
+                document.getElementById('victory-banner').classList.remove('hidden');
+            } else {
+                document.getElementById('victory-banner').classList.add('hidden');
+            }
+
+            lucide.createIcons();
+            triggerMathRender();
+        }
+
+        // 啟動關卡
+        function startQuest(index) {
+            playSound('click');
+            gameState.currentQuestIndex = index;
+            const quest = quests[index];
+
+            document.getElementById('screen-map').classList.add('hidden');
+            const questScreen = document.getElementById('screen-quest');
+            questScreen.classList.remove('hidden');
+
+            document.getElementById('quest-badge').innerText = `主題挑戰 ${index + 1} / 8`;
+            document.getElementById('quest-title').innerText = quest.title;
+            
+            const iconContainer = document.getElementById('quest-icon-container');
+            iconContainer.className = `p-2.5 rounded-xl ${quest.color} text-slate-950`;
+            iconContainer.innerHTML = `<i data-lucide="${quest.icon}" class="w-6 h-6"></i>`;
+
+            document.getElementById('quest-desc').innerHTML = quest.desc;
+            
+            const interactiveContainer = document.getElementById('quest-interactive-container');
+            quest.setupUI(interactiveContainer);
+
+            document.getElementById('feedback-panel').classList.add('hidden');
+
+            setupOptions(quest);
+            
+            lucide.createIcons();
+            triggerMathRender();
+        }
+
+        // 建立選項按鈕
+        function setupOptions(quest) {
+            const container = document.getElementById('quest-answers-container');
+            container.innerHTML = '';
+
+            quest.options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = "w-full text-left p-4 rounded-xl bg-slate-700/50 hover:bg-slate-700 border border-slate-600/50 hover:border-slate-500 transition-all duration-200 font-semibold text-sm md:text-base flex items-center justify-between group active:scale-[0.99]";
+                btn.innerHTML = `
+                    <span class="text-slate-200 group-hover:text-white">${opt.text}</span>
+                    <i data-lucide="circle" class="w-5 h-5 text-slate-500 group-hover:text-indigo-400 transition-colors"></i>
+                `;
+                btn.onclick = () => submitAnswer(opt, btn);
+                container.appendChild(btn);
+            });
+            lucide.createIcons();
+        }
+
+        // 提交回答
+        function submitAnswer(option, selectedButton) {
+            const quest = quests[gameState.currentQuestIndex];
+            const feedbackPanel = document.getElementById('feedback-panel');
+            const feedbackIcon = document.getElementById('feedback-icon');
+            const feedbackText = document.getElementById('feedback-text');
+            const nextBtn = document.getElementById('feedback-next-btn');
+
+            // 禁用所有按鈕防止重複點擊
+            const buttons = document.getElementById('quest-answers-container').querySelectorAll('button');
+            buttons.forEach(btn => btn.disabled = true);
+
+            if (option.isCorrect) {
+                playSound('success');
+                selectedButton.classList.remove('bg-slate-700/50', 'border-slate-600/50');
+                selectedButton.classList.add('bg-emerald-500/20', 'border-emerald-500', 'text-emerald-400');
+                selectedButton.querySelector('i').setAttribute('data-lucide', 'check-circle');
+                selectedButton.querySelector('i').className = "w-5 h-5 text-emerald-400";
+
+                feedbackPanel.className = "mt-6 p-4 rounded-xl flex items-center justify-between bg-emerald-500/10 border border-emerald-500/30 text-emerald-400";
+                feedbackIcon.className = "w-8 h-8 rounded-full bg-emerald-500 text-slate-950 flex items-center justify-center font-bold";
+                feedbackIcon.innerHTML = `<i data-lucide="sparkles" class="w-5 h-5"></i>`;
+                feedbackText.innerHTML = "<strong>答對了！</strong> 太棒了，你完全掌握了這個概念！";
+                
+                // 增加積分並記錄通關
+                if (!gameState.completedQuests.includes(quest.id)) {
+                    gameState.completedQuests.push(quest.id);
+                    gameState.score += 10;
+                }
+                
+                // 自動進入下一關的導向邏輯
+                if (gameState.currentQuestIndex < quests.length - 1) {
+                    nextBtn.innerText = "進入下一關 ➔";
+                    nextBtn.onclick = () => {
+                        startQuest(gameState.currentQuestIndex + 1);
+                    };
+                } else {
+                    nextBtn.innerText = "完成冒險 ➔";
+                    nextBtn.onclick = () => backToMap();
+                }
+
+            } else {
+                playSound('fail');
+                selectedButton.classList.remove('bg-slate-700/50', 'border-slate-600/50');
+                selectedButton.classList.add('bg-rose-500/20', 'border-rose-500', 'text-rose-400');
+                selectedButton.querySelector('i').setAttribute('data-lucide', 'x-circle');
+                selectedButton.querySelector('i').className = "w-5 h-5 text-rose-400";
+
+                // 扣減生命值
+                gameState.lives--;
+                updateHeaderStatus();
+
+                feedbackPanel.className = "mt-6 p-4 rounded-xl flex items-center justify-between bg-rose-500/10 border border-rose-500/30 text-rose-400";
+                feedbackIcon.className = "w-8 h-8 rounded-full bg-rose-500 text-slate-950 flex items-center justify-center font-bold";
+                feedbackIcon.innerHTML = `<i data-lucide="alert-circle" class="w-5 h-5"></i>`;
+                feedbackText.innerHTML = "<strong>答錯了！</strong> 仔細看圖或再算一次，你可以再試一次！";
+
+                if (gameState.lives <= 0) {
+                    nextBtn.innerText = "檢視結算";
+                    nextBtn.onclick = () => triggerGameOver();
+                } else {
+                    nextBtn.innerText = "重新嘗試";
+                    nextBtn.onclick = () => startQuest(gameState.currentQuestIndex);
+                }
+            }
+
+            feedbackPanel.classList.remove('hidden');
+            lucide.createIcons();
+            triggerMathRender();
+        }
+
+        // 觸發遊戲結束
+        function triggerGameOver() {
+            document.getElementById('screen-quest').classList.add('hidden');
+            document.getElementById('screen-gameover').classList.remove('hidden');
+        }
+
+        // 返回地圖
+        function backToMap() {
+            playSound('click');
+            updateHeaderStatus();
+            renderMap();
+            document.getElementById('screen-quest').classList.add('hidden');
+            document.getElementById('screen-map').classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
